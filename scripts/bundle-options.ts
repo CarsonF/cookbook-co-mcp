@@ -1,5 +1,5 @@
 import { fileURLToPath } from 'node:url';
-import type { BuildOptions } from 'esbuild';
+import type { BuildOptions, Plugin } from 'esbuild';
 
 export const bundleOptions: BuildOptions = {
   absWorkingDir: fileURLToPath(new URL('..', import.meta.url)),
@@ -18,4 +18,20 @@ export const bundleOptions: BuildOptions = {
     ].join(' '),
   },
   loader: { '.ttf': 'base64' },
+  plugins: [embeddedUnicodeTrie()],
 };
+
+/** Bundles unicode-properties' base64 trie instead of reading `data.trie` from disk at runtime. */
+function embeddedUnicodeTrie(): Plugin {
+  return {
+    name: 'embedded-unicode-trie',
+    setup(build) {
+      build.onResolve({ filter: /^#binary-trie$/ }, (args) =>
+        build.resolve('./binaryTrie.browser.js', {
+          kind: args.kind,
+          resolveDir: args.resolveDir,
+        }),
+      );
+    },
+  };
+}
