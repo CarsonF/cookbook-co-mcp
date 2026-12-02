@@ -22,7 +22,7 @@ async function main(command: string | undefined, args: string[]) {
   } else {
     // stdout is the protocol channel here, so logs go to stderr
     const { create } = createServerFactory(console.error);
-    serveStdio(create, { legacy: 'reject' });
+    serveStdio(create, { legacy: 'serve' });
   }
 }
 

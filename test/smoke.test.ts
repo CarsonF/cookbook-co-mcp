@@ -52,6 +52,25 @@ describe('HTTP server', () => {
     assert.match(await instructions(server.port), /"Groceries" is the default list/);
   });
 
+  it('serves a 2025-era initialize and tools/list statelessly', async () => {
+    const server = await start({});
+    servers.push(server);
+    const init = await legacyRpc(server.port, 'initialize', {
+      protocolVersion: '2025-06-18',
+      capabilities: {},
+      clientInfo: { name: 'gemini', version: '0' },
+    });
+    assert.equal(init.status, 200);
+    const { result } = (await sseJson(init)) as { result: { protocolVersion: string } };
+    assert.equal(result.protocolVersion, '2025-06-18');
+    assert.equal(init.headers.get('mcp-session-id'), null);
+
+    const list = await legacyRpc(server.port, 'tools/list', {});
+    assert.equal(list.status, 200);
+    const body = (await sseJson(list)) as { result: { tools: unknown[] } };
+    assert.equal(body.result.tools.length, ALL_TOOLS);
+  });
+
   it('refuses a foreign Host header', async () => {
     const server = await start({});
     servers.push(server);
@@ -158,6 +177,22 @@ function rpc(port: number, method: string, headers: Record<string, string> = {})
       },
     }),
   });
+}
+
+/** A 2025-era request: no per-request envelope, no session. */
+function legacyRpc(port: number, method: string, params: object) {
+  return fetch(`http://127.0.0.1:${port}/mcp`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params }),
+  });
+}
+
+/** The 2025-era path answers as an event stream: `event: message\ndata: {...}`. */
+async function sseJson(res: Response): Promise<unknown> {
+  const data = (await res.text()).split('\n').find((line) => line.startsWith('data:'));
+  assert.ok(data, 'no data line in the event stream');
+  return JSON.parse(data.slice('data:'.length));
 }
 
 function freePort(): Promise<number> {

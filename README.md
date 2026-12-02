@@ -116,9 +116,10 @@ COOKBOOK_TOKEN='<the token>' COOKBOOK_PORT=8787 npx -y cookbook-co-mcp serve
 The HTTP server binds to `127.0.0.1` only and rejects requests with a foreign `Host` or `Origin` header.
 It has no token of its own: any process on the machine can use it, so run it only on a machine you trust.
 
-Both transports speak only the `2026-07-28` protocol, which has no sessions.
-A client that opens with the older `initialize` handshake is refused with an
-unsupported-protocol-version error that names the supported version.
+Both transports speak the `2026-07-28` protocol, which has no sessions.
+Older clients (Gemini, for one) that open with the `initialize` handshake are served too:
+over HTTP each request is handled statelessly, so the `GET` and `DELETE` session operations answer `405`;
+over stdio the connection is pinned to the older protocol for its lifetime.
 
 | Variable | Meaning |
 | --- | --- |
