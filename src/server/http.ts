@@ -11,10 +11,10 @@ const PATH = '/mcp';
 
 /**
  * Serves MCP over HTTP at `http://127.0.0.1:<port>/mcp`:
- * protocol 2026-07-28 only, no sessions, no token, loopback only.
+ * protocol 2026-07-28, plus stateless 2025-era requests (no sessions), no token, loopback only.
  */
 export function serveHttp(create: () => McpServer, port: number) {
-  const handle = toNodeHandler(createMcpHandler(create, { legacy: 'reject' }));
+  const handle = toNodeHandler(createMcpHandler(create, { legacy: 'stateless' }));
   const checkHost = localhostHostValidation();
   const checkOrigin = localhostOriginValidation();
 
