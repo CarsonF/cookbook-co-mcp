@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.4.0](https://github.com/CarsonF/cookbook-co-mcp/compare/v0.3.0...v0.4.0) (2026-12-02)
+
+
+### Features
+
+* serve 2025-era clients statelessly ([8409dda](https://github.com/CarsonF/cookbook-co-mcp/commit/8409dda5eab9badd9fbb7acea462ac254a67ca6a))
+
+
+### Dependencies
+
+* bump ([d6c4b25](https://github.com/CarsonF/cookbook-co-mcp/commit/d6c4b258f65fc8d50e3ec47b20ea13f9f3a1ca36))
+
 ## [0.3.0](https://github.com/CarsonF/cookbook-co-mcp/compare/v0.2.4...v0.3.0) (2026-11-25)
 
 
