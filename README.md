@@ -127,9 +127,10 @@ over stdio the connection is pinned to the older protocol for its lifetime.
 | `COOKBOOK_READ_ONLY` | Set to `1` to register only the read tools. |
 | `COOKBOOK_PORT` | Port for `serve` (or pass it as `serve <port>`). |
 | `COOKBOOK_DEFAULT_SHOPPING_LIST` | Shopping list used when a tool is given none. Default `Shopping List`. |
-| `COOKBOOK_BACKUP_DIR` | Where recipe backups go. Default `~/.local/state/cookbook-mcp/backups`. |
+| `COOKBOOK_STATE_DIR` | Base folder for backups and exports, used as given. Default `$XDG_STATE_HOME/cookbook-mcp`, else `~/.local/state/cookbook-mcp`, else `cookbook-mcp` under the system temp folder when that is not writable. Set it on a hosted server to a persistent volume. |
+| `COOKBOOK_BACKUP_DIR` | Where recipe backups go. Default `<state dir>/backups`. |
 | `COOKBOOK_BACKUP_KEEP` | Edit backups kept per recipe. Default 20. |
-| `COOKBOOK_EXPORT_DIR` | Where exports go when no path is given. Default `~/Downloads`, else `~/.local/state/cookbook-mcp/exports`. |
+| `COOKBOOK_EXPORT_DIR` | Where exports go when no path is given. Default `~/Downloads`, else `<state dir>/exports`. |
 
 ### Cache timings
 
