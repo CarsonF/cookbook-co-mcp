@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/CarsonF/cookbook-co-mcp/compare/v0.4.0...v0.5.0) (2026-12-03)
+
+
+### Features
+
+* add COOKBOOK_STATE_DIR and writable state folder fallback ([277a9b9](https://github.com/CarsonF/cookbook-co-mcp/commit/277a9b9351865c878f3c7f1efff80ec6bab2d740))
+
 ## [0.4.0](https://github.com/CarsonF/cookbook-co-mcp/compare/v0.3.0...v0.4.0) (2026-12-02)
 
 
