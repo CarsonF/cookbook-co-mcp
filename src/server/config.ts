@@ -1,5 +1,6 @@
-import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { accessSync, constants } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import ms from 'ms';
 import * as R from 'remeda';
 import { cleanToken } from '../api/index.js';
@@ -25,7 +26,7 @@ export interface Config {
 /** Settings from the environment; `home` and `env` are parameters so tests can inject them. */
 export function loadConfig(env = process.env, home = homedir()): Config {
   if (!env.COOKBOOK_TOKEN) throw new Error('COOKBOOK_TOKEN is not set');
-  const state = join(home, '.local/state/cookbook-mcp');
+  const state = stateDir(env, home);
   return {
     token: cleanToken(env.COOKBOOK_TOKEN),
     readOnly: env.COOKBOOK_READ_ONLY === '1',
@@ -41,6 +42,30 @@ export function loadConfig(env = process.env, home = homedir()): Config {
 }
 
 //#region helpers
+/**
+ * `COOKBOOK_STATE_DIR` as given, else `~/.local/state/cookbook-mcp`,
+ * else a temp folder when the home folder is not writable (`HOME=/`).
+ */
+function stateDir(env: NodeJS.ProcessEnv, home: string) {
+  if (env.COOKBOOK_STATE_DIR) return env.COOKBOOK_STATE_DIR;
+  const base = env.XDG_STATE_HOME || join(home, '.local/state');
+  const preferred = join(base, 'cookbook-mcp');
+  return canCreate(preferred) ? preferred : join(tmpdir(), 'cookbook-mcp');
+}
+
+/** Whether `mkdir -p path` would work: the nearest existing ancestor must be writable. */
+function canCreate(path: string): boolean {
+  try {
+    accessSync(path, constants.W_OK);
+    return true;
+  } catch (error) {
+    const { code } = error as NodeJS.ErrnoException;
+    if (code !== 'ENOENT') return false;
+    const parent = dirname(path);
+    return parent !== path && canCreate(parent);
+  }
+}
+
 const CACHE_VARIABLES = {
   recipes: 'RECIPES',
   mealPlan: 'MEAL_PLAN',
