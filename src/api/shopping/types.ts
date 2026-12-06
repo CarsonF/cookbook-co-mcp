@@ -6,7 +6,10 @@ export interface ShoppingItem {
   measure: string;
   aisle: string;
   complete: boolean;
+  /** Servings to buy for; the app shows `qty / recipeserve * serving`. */
   serving: number;
+  /** Servings `qty` makes. */
+  recipeserve: number;
   recipe: number;
 }
 

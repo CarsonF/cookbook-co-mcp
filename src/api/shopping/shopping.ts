@@ -55,6 +55,8 @@ export class ShoppingApi {
       aisle: String(data.aisle ?? ''),
       complete: data.complete === true,
       serving: Number(data.serving ?? 1),
+      // the app reads a missing or zero recipeserve as 1
+      recipeserve: Number(data.recipeserve || 1),
       recipe: Number(data.recipe ?? 0),
     }));
   }

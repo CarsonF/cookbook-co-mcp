@@ -61,7 +61,7 @@ export function planAdditions(
   existing: ShoppingItem[],
   lines: Line[],
   products: Map<string, string>,
-  source: { recipe: number; serving: number },
+  recipe: number,
   overrides: Map<string, string> = new Map(),
 ): Plan {
   const plan: Plan = { adds: [], merges: [] };
@@ -73,7 +73,8 @@ export function planAdditions(
   for (const line of combineLines(lines)) {
     const match = open.get(`${normalizeName(line.name)}|${family(line.measure, line.name)}`);
     if (match) {
-      const total = sum([{ name: match.name, qty: match.qty, measure: match.measure }, line]);
+      const have = { name: match.name, qty: effectiveQty(match), measure: match.measure };
+      const total = sum([have, line]);
       plan.merges.push({
         item: match,
         qty: total.qty,
@@ -89,12 +90,28 @@ export function planAdditions(
         measure: line.measure,
         aisle: overrides.get(normalizeName(line.name)) ?? aisleFor(line.name, products),
         complete: false,
-        serving: source.serving,
-        recipe: source.recipe,
+        // the final amount, so the app's qty / recipeserve * serving shows it unchanged
+        serving: 1,
+        recipeserve: 1,
+        recipe,
       });
     }
   }
   return plan;
+}
+
+/**
+ * The quantity the app shows for an item.
+ * @example effectiveQty({ qty: 1, serving: 8, recipeserve: 4 }) // 2
+ */
+export function effectiveQty(item: Pick<ShoppingItem, 'qty' | 'serving' | 'recipeserve'>): number {
+  return (item.qty * item.serving) / item.recipeserve;
+}
+
+/** An item's text at the quantity the app shows. */
+export function itemLabel(item: ShoppingItem): string {
+  if (item.serving === item.recipeserve) return item.item;
+  return itemText({ name: item.name, qty: effectiveQty(item), measure: item.measure });
 }
 
 export function itemText(line: Line): string {

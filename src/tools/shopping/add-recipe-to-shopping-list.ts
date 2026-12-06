@@ -50,7 +50,7 @@ export const addRecipeToShoppingList = defineTool({
       await client.shopping.items(found.id),
       needed,
       await aisleMemory(client),
-      { recipe: recipe.id, serving: servings ?? recipe.serving },
+      recipe.id,
       overrideMap(aisles),
     );
     if (go) await applyPlan(client, found.id, plan);

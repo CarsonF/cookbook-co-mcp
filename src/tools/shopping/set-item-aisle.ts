@@ -2,6 +2,7 @@ import * as R from 'remeda';
 import { z } from 'zod';
 import { aisleId } from '../../api/index.js';
 import type { ShoppingItem } from '../../api/index.js';
+import { itemLabel } from '../../domain/shopping/plan.js';
 import { defineTool } from '../define.js';
 import { fail, json } from '../shared/output.js';
 import { aisleName, list, pick, resolveList } from './shared.js';
@@ -51,7 +52,7 @@ export const setItemAisle = defineTool({
     return json({
       list: found.name,
       aisle,
-      moved: picked.map((i) => i.item),
+      moved: picked.map(itemLabel),
       remembered: remember,
     });
   },
