@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/CarsonF/cookbook-co-mcp/compare/v0.5.0...v0.5.1) (2026-12-06)
+
+
+### Bug Fixes
+
+* shopping items no longer show multiplied by the serving count ([18892a2](https://github.com/CarsonF/cookbook-co-mcp/commit/18892a211ed6662a917d746791a1c9c0d63228a3))
+
 ## [0.5.0](https://github.com/CarsonF/cookbook-co-mcp/compare/v0.4.0...v0.5.0) (2026-12-03)
 
 
