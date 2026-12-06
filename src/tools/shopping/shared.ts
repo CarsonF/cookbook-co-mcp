@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { aisleId, aisleLabel, AISLES } from '../../api/index.js';
 import type { CookbookClient, ShoppingItem } from '../../api/index.js';
 import { normalizeName } from '../../domain/shopping/names.js';
+import { itemLabel } from '../../domain/shopping/plan.js';
 import type { Plan } from '../../domain/shopping/plan.js';
 
 export const aisleNames = Object.keys(AISLES) as [string, ...string[]];
@@ -91,7 +92,14 @@ export async function applyPlan(client: CookbookClient, listId: string, plan: Pl
     listId,
     plan.merges.map((merge) => ({
       id: merge.item.id,
-      fields: { qty: merge.qty, measure: merge.measure, item: merge.text },
+      // normalized, so the app shows the merged amount as is
+      fields: {
+        qty: merge.qty,
+        measure: merge.measure,
+        item: merge.text,
+        serving: 1,
+        recipeserve: 1,
+      },
     })),
   );
 }
@@ -102,7 +110,7 @@ export function describePlan(plan: Plan) {
       item: a.item,
       aisle: aisleLabel(a.aisle) ?? 'Uncategorized',
     })),
-    merged: plan.merges.map((m) => ({ was: m.item.item, now: m.text })),
+    merged: plan.merges.map((m) => ({ was: itemLabel(m.item), now: m.text })),
   };
 }
 
@@ -123,7 +131,7 @@ export function pick(items: ShoppingItem[], query: string): ShoppingItem | strin
         });
   if (hits.length === 1) return hits[0];
   if (hits.length === 0) return `No item matching "${query}"`;
-  return `"${query}" matches ${hits.map((i) => `"${i.item}" (${i.id})`).join(', ')}`;
+  return `"${query}" matches ${hits.map((i) => `"${itemLabel(i)}" (${i.id})`).join(', ')}`;
 }
 
 export const aisleName = z.enum(aisleNames).describe('Aisle name, e.g. "Pantry - Canned Foods"');

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { aisleLabel, AISLES } from '../../api/index.js';
 import type { ShoppingItem } from '../../api/index.js';
+import { itemLabel } from '../../domain/shopping/plan.js';
 import { defineTool } from '../define.js';
 import { fail, json } from '../shared/output.js';
 import { list, resolveList } from './shared.js';
@@ -26,7 +27,7 @@ export const getShoppingList = defineTool({
     for (const item of items.filter((i) => !i.complete)) {
       groups.set(item.aisle, [...(groups.get(item.aisle) ?? []), item]);
     }
-    const show = (i: ShoppingItem) => (ids ? { id: i.id, text: i.item } : i.item);
+    const show = (i: ShoppingItem) => (ids ? { id: i.id, text: itemLabel(i) } : itemLabel(i));
     const aisles = Object.fromEntries(
       [...groups.entries()]
         .sort(([a], [b]) => order.indexOf(a) - order.indexOf(b))

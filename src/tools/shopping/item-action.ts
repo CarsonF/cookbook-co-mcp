@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { ShoppingItem } from '../../api/index.js';
+import { itemLabel } from '../../domain/shopping/plan.js';
 import { defineTool } from '../define.js';
 import { fail, json } from '../shared/output.js';
 import { list, pick, resolveList } from './shared.js';
@@ -50,7 +51,7 @@ export function itemActionTool(options: {
       }
       return json({
         list: found.name,
-        [action === 'remove' ? 'removed' : action + 'ed']: picked.map((i) => i.item),
+        [action === 'remove' ? 'removed' : action + 'ed']: picked.map(itemLabel),
       });
     },
   });
