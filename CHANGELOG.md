@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/CarsonF/cookbook-co-mcp/compare/v0.5.1...v0.6.0) (2027-01-02)
+
+
+### Features
+
+* accept file uploads from clients on other machines ([#47](https://github.com/CarsonF/cookbook-co-mcp/issues/47)) ([364be9c](https://github.com/CarsonF/cookbook-co-mcp/commit/364be9ca3a9e9897fe99358aba17114286288a7d))
+
 ## [0.5.1](https://github.com/CarsonF/cookbook-co-mcp/compare/v0.5.0...v0.5.1) (2026-12-06)
 
 
