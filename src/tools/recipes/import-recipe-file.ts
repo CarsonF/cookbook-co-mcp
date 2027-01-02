@@ -1,6 +1,7 @@
 import { type CookbookClient, decodeCookbookFile, type Recipe } from '../../api/index.js';
 import { render, toIngredients } from '../../domain/recipes/edit.js';
 import { uploadImage } from '../../files/image-source.js';
+import { resolveSource, type Uploads } from '../../files/uploads.js';
 
 import { settleTags, tagDecision } from '../shared/tags.js';
 import { canonicalize, toTitleCase } from '../shared/text.js';
@@ -23,7 +24,14 @@ export const importRecipeFile = defineTool({
     'A recipe with the same name and source as an existing one is refused unless allow_duplicate is set.',
   hints: ['openWorld'],
   inputSchema: {
-    paths: z.array(z.string()).min(1).max(20).describe('Absolute paths of .cookbook files'),
+    paths: z
+      .array(z.string())
+      .min(1)
+      .max(20)
+      .describe(
+        '.cookbook files: absolute paths on the server, ' +
+          'or `source` values from upload_file if it is offered',
+      ),
     unknown_tags: unknownTagsParam,
     allow_duplicate: z
       .boolean()
@@ -31,10 +39,11 @@ export const importRecipeFile = defineTool({
       .describe('Import even if a recipe with the same name and source exists'),
     apply: z.boolean().default(false).describe('false previews only; true saves the recipes'),
   },
-  run: async ({ paths, unknown_tags, allow_duplicate, apply }, { client }, mcp) => {
+  run: async ({ paths, unknown_tags, allow_duplicate, apply }, { client, uploads }, mcp) => {
     const [recipes, known] = await Promise.all([client.recipes.list(true), client.tags.list(true)]);
     const knownNames = known.map((t) => t.name);
-    const files = (await Promise.all(paths.map(readRecipeFile))).map((file) => {
+    const read = await Promise.all(paths.map((path) => readRecipeFile(path, uploads)));
+    const files = read.map((file) => {
       if (file.error !== undefined) return file;
       return {
         ...file,
@@ -103,11 +112,12 @@ export const importRecipeFile = defineTool({
 
 //#region helpers
 /** A decoded `.cookbook` file with the tag names it carried, or why it cannot be read. */
-async function readRecipeFile(path: string) {
+async function readRecipeFile(path: string, uploads?: Uploads) {
   try {
-    if (!isAbsolute(path)) throw new Error('Path must be absolute');
-    if ((await stat(path)).size > 2 * 1024 * 1024) throw new Error('File is larger than 2 MB');
-    const { draft: raw, tagNames, photoPaths } = decodeCookbookFile(await readFile(path));
+    const file = await resolveSource(uploads, path);
+    if (!isAbsolute(file)) throw new Error('Path must be absolute');
+    if ((await stat(file)).size > 2 * 1024 * 1024) throw new Error('File is larger than 2 MB');
+    const { draft: raw, tagNames, photoPaths } = decodeCookbookFile(await readFile(file));
     const draft = { ...raw, ingredients: toIngredients(raw.ingredients) };
     return { path, draft, photoPaths, tagNames };
   } catch (err) {

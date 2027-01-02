@@ -1,7 +1,7 @@
-import { z } from 'zod';
 import { uploadImage } from '../../files/image-source.js';
+import { resolveSource } from '../../files/uploads.js';
 import { defineTool } from '../define.js';
-import { changedStamp, recipeId } from '../shared/inputs.js';
+import { changedStamp, imageSource, recipeId } from '../shared/inputs.js';
 import { fail, json } from '../shared/output.js';
 import { freshRecipe, staleError, writeResult } from '../shared/recipes.js';
 
@@ -15,15 +15,15 @@ export const setRecipePhoto = defineTool({
   inputSchema: {
     id: recipeId,
     changed: changedStamp,
-    source: z.string().describe('Absolute local file path, or an http(s) image URL'),
+    source: imageSource,
   },
-  run: async ({ id, changed, source }, { client, backup }) => {
+  run: async ({ id, changed, source }, { client, backup, uploads }) => {
     const recipe = await freshRecipe(client, id);
     if (!recipe) return fail(`No recipe with id ${id}`);
     const stale = staleError(recipe, changed);
     if (stale) return fail(stale);
 
-    const photo = await uploadImage(client, source);
+    const photo = await uploadImage(client, await resolveSource(uploads, source));
 
     // the upload can be slow: check again that nobody edited the recipe meanwhile
     const latest = await freshRecipe(client, id);

@@ -6,10 +6,10 @@ import { serveHttp } from './server/http.js';
 
 async function main(command: string | undefined, args: string[]) {
   if (command === 'serve') {
-    const factory = createServerFactory(console.log);
+    const factory = createServerFactory(console.log, { http: true });
     const port = Number(args[0] ?? factory.config.port);
     if (!Number.isInteger(port)) throw new Error('No port: pass one or set COOKBOOK_PORT');
-    const server = serveHttp(factory.create, port);
+    const server = serveHttp(factory.create, port, factory.uploads);
     factory.warm();
     const stop = async () => {
       server.close();

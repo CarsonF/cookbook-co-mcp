@@ -36,6 +36,33 @@ describe('state folder', () => {
   });
 });
 
+describe('uploads', () => {
+  const load = async (env: Record<string, string>) =>
+    (await loadModule()).loadConfig({ COOKBOOK_TOKEN: 'x', ...env }, '/proc/nope');
+
+  it('are off without a public URL', async () => {
+    assert.equal((await load({})).publicUrl, undefined);
+  });
+
+  it('read the URL, folder and lifetime', async () => {
+    const config = await load({
+      COOKBOOK_PUBLIC_URL: 'https://example.com/cookbook/',
+      COOKBOOK_UPLOAD_DIR: '/data/in',
+      COOKBOOK_UPLOAD_KEEP: '2h',
+    });
+    assert.equal(config.publicUrl, 'https://example.com/cookbook');
+    assert.equal(config.uploadDir, '/data/in');
+    assert.equal(config.uploadKeep, 2 * 60 * 60 * 1000);
+  });
+
+  it('refuse a URL that is not plain http(s)', async () => {
+    const bad = ['example.com', 'ftp://example.com', 'https://example.com/?a=1', "https://a/'"];
+    for (const url of bad) {
+      await assert.rejects(load({ COOKBOOK_PUBLIC_URL: url }), /COOKBOOK_PUBLIC_URL/);
+    }
+  });
+});
+
 async function loadModule() {
   const { outputFiles } = await build({
     entryPoints: [join(root, 'src/server/config.ts')],

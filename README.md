@@ -130,7 +130,38 @@ over stdio the connection is pinned to the older protocol for its lifetime.
 | `COOKBOOK_STATE_DIR` | Base folder for backups and exports, used as given. Default `$XDG_STATE_HOME/cookbook-mcp`, else `~/.local/state/cookbook-mcp`, else `cookbook-mcp` under the system temp folder when that is not writable. Set it on a hosted server to a persistent volume. |
 | `COOKBOOK_BACKUP_DIR` | Where recipe backups go. Default `<state dir>/backups`. |
 | `COOKBOOK_BACKUP_KEEP` | Edit backups kept per recipe. Default 20. |
+| `COOKBOOK_PUBLIC_URL` | Turns on file uploads for `serve`: the base URL clients reach it at. See [File uploads](#file-uploads). |
+| `COOKBOOK_UPLOAD_DIR` | Where uploaded files are kept. Default `<state dir>/uploads`. |
+| `COOKBOOK_UPLOAD_KEEP` | How long an uploaded file stays usable, such as `12h`. Default `1d`. |
 | `COOKBOOK_EXPORT_DIR` | Where exports go when no path is given. Default `~/Downloads`, else `<state dir>/exports`. |
+
+### File uploads
+
+Tools that take a file (`create_recipe`, `set_recipe_photo`, `set_step_photo`, `import_recipe_file`)
+read it from the server's own disk.
+When the server runs on another machine, or as a user that cannot read the agent's files,
+set `COOKBOOK_PUBLIC_URL` to let agents send files over HTTP instead.
+It is off by default, and has no effect over stdio or with `COOKBOOK_READ_ONLY=1`.
+
+With it set, the `upload_file` tool returns a `curl` command and a `source` value.
+The agent runs the command to send its file, then passes `source` in place of a file path.
+Each link takes one file (jpg, png, webp or `.cookbook`, up to 15 MB) and expires after 15 minutes.
+
+The server still binds to `127.0.0.1`, so put a reverse proxy in front of it
+that forwards `<COOKBOOK_PUBLIC_URL>/uploads/*` to `/uploads/*`.
+Example for Caddy, with `COOKBOOK_PUBLIC_URL=https://example.com/cookbook`:
+
+```caddyfile
+example.com {
+  handle /cookbook/uploads/* {
+    uri strip_prefix /cookbook
+    reverse_proxy 127.0.0.1:8787
+  }
+}
+```
+
+Forward only `/uploads/*`.
+The random token in the link protects that path, while `/mcp` has no login of its own.
 
 ### Cache timings
 
@@ -156,7 +187,7 @@ Example: `COOKBOOK_CACHE_RECIPES_FRESH=10s COOKBOOK_CACHE_TAGS_REFRESH_EVERY=off
 
 ## Tools
 
-43 tools.
+43 tools, plus `upload_file` when [file uploads](#file-uploads) are on.
 Agents also receive short usage instructions from the server when they connect.
 
 | Area | Tools |
@@ -259,10 +290,12 @@ The source is in `src/`:
   and its live collections (listeners and batched writes),
   and `recipes/`, `tags/`, `shopping/` and `meal-plan/` each hold that feature's endpoints and types.
   It imports nothing from the rest of the server and could be its own package.
-- `tools/`: one file per MCP tool, grouped by feature (`recipes/`, `tags/`, `meal-plan/`, `shopping/`),
+- `tools/`: one file per MCP tool, grouped by feature
+  (`recipes/`, `tags/`, `meal-plan/`, `shopping/`, `files/`),
   with shared helpers in `tools/shared/`.
 - `domain/`: pure logic over recipes (units, scaling, edits, change diffs) and shopping (list planning, aisles).
-- `files/`: local file handling (`.cookbook` files, export paths, recipe backups, image loading).
+- `files/`: local file handling
+  (`.cookbook` files, export paths, recipe backups, image loading, uploads).
 - `pdf/`: the PDF export (layouts, nutrition table, styles and the embedded fonts).
 - `server/`: config, the CLI, the HTTP entry point and the agent instructions; `index.ts` picks stdio or HTTP.
 

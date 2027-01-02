@@ -1,11 +1,18 @@
 import { DEFAULT_LIST } from '../tools/shopping/shared.js';
 import type { Config } from './config.js';
 
-/** The server's instructions for the agent; read-only mode appends a note. */
-export function serverInstructions(config: Config) {
-  const text = instructions(config.defaultShoppingList ?? DEFAULT_LIST);
-  return config.readOnly ? `${text}\n${READ_ONLY_NOTE}` : text;
+/** The server's instructions for the agent, with a note for read-only mode and for uploads. */
+export function serverInstructions(config: Config, { uploads = false } = {}) {
+  return [
+    instructions(config.defaultShoppingList ?? DEFAULT_LIST),
+    ...(uploads ? [UPLOADS_NOTE] : []),
+    ...(config.readOnly ? [READ_ONLY_NOTE] : []),
+  ].join('\n');
 }
+
+const UPLOADS_NOTE =
+  'This server cannot read files on your machine: to use a local photo or .cookbook file, ' +
+  'call upload_file, run the command it returns, then pass its `source` in place of the file path.';
 
 const READ_ONLY_NOTE =
   'READ-ONLY MODE: only tools that read are available; nothing can be created, changed or deleted.';

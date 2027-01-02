@@ -1,8 +1,10 @@
 import { type ChildProcess, spawn } from 'node:child_process';
 import { once } from 'node:events';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { createServer } from 'node:net';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -30,6 +32,35 @@ describe('HTTP server', () => {
     const names = await listTools(server.port);
     assert.equal(names.length, READ_TOOLS);
     assert.ok(!names.includes('delete_recipe'));
+  });
+
+  it('takes a file through upload_file when COOKBOOK_PUBLIC_URL is set', async () => {
+    const server = await start({
+      COOKBOOK_PUBLIC_URL: 'https://example.com/cookbook/',
+      COOKBOOK_STATE_DIR: tempDir(),
+    });
+    servers.push(server);
+    assert.ok((await listTools(server.port)).includes('upload_file'));
+    assert.match(await instructions(server.port), /call upload_file/);
+
+    const call = await legacyRpc(server.port, 'tools/call', { name: 'upload_file', arguments: {} });
+    const { result } = (await sseJson(call)) as { result: { content: { text: string }[] } };
+    const { command } = JSON.parse(result.content[0].text) as { command: string };
+    const path = /https:\/\/example\.com\/cookbook(\/uploads\/[\w-]+)/.exec(command)?.[1];
+    assert.ok(path, command);
+    const res = await fetch(`http://127.0.0.1:${server.port}${path}`, {
+      method: 'PUT',
+      body: Buffer.from([0xff, 0xd8, 0xff, 0xe0]),
+    });
+    assert.equal(res.status, 201);
+  });
+
+  it('has no uploads in read-only mode', async () => {
+    const env = { COOKBOOK_PUBLIC_URL: 'https://example.com', COOKBOOK_READ_ONLY: '1' };
+    const server = await start(env);
+    servers.push(server);
+    assert.equal((await listTools(server.port)).length, READ_TOOLS);
+    assert.doesNotMatch(await instructions(server.port), /upload_file/);
   });
 
   it('reports the package version', async () => {
@@ -134,6 +165,8 @@ async function start(extraEnv: Record<string, string>): Promise<Server> {
     },
   };
 }
+
+const tempDir = () => mkdtempSync(join(tmpdir(), 'cookbook-smoke-'));
 
 async function listTools(port: number): Promise<string[]> {
   const res = await rpc(port, 'tools/list');

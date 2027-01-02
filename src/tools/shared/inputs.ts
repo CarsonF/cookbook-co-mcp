@@ -9,6 +9,13 @@ export const tagId = z.number().int().describe('Tag id from list_tags');
 
 export const changedStamp = z.string().describe("The recipe's `changed` value from get_recipe");
 
+export const imageSource = z
+  .string()
+  .describe(
+    'Absolute path on the server, an http(s) image URL, ' +
+      'or a `source` from upload_file if it is offered',
+  );
+
 export const isoDate = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/)
