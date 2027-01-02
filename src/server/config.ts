@@ -18,6 +18,11 @@ export interface Config {
   backupDir: string;
   /** Edit backups kept per recipe. */
   backupKeep: number;
+  /** Where clients reach `serve` from outside, without a trailing slash; unset means no uploads. */
+  publicUrl?: string;
+  uploadDir: string;
+  /** How long an uploaded file stays usable, in milliseconds. */
+  uploadKeep: number;
   /** Shopping list used when a tool is given none; unset means "Shopping List". */
   defaultShoppingList?: string;
   cache: CacheSettings;
@@ -36,12 +41,25 @@ export function loadConfig(env = process.env, home = homedir()): Config {
       : [join(home, 'Downloads'), join(state, 'exports')],
     backupDir: env.COOKBOOK_BACKUP_DIR ?? join(state, 'backups'),
     backupKeep: Math.max(1, Number(env.COOKBOOK_BACKUP_KEEP ?? 20) || 20),
+    publicUrl: parsePublicUrl(env.COOKBOOK_PUBLIC_URL?.trim()),
+    uploadDir: env.COOKBOOK_UPLOAD_DIR ?? join(state, 'uploads'),
+    uploadKeep: parseDuration('COOKBOOK_UPLOAD_KEEP', env.COOKBOOK_UPLOAD_KEEP?.trim() || '1d'),
     defaultShoppingList: env.COOKBOOK_DEFAULT_SHOPPING_LIST?.trim() || undefined,
     cache: loadCacheSettings(env),
   };
 }
 
 //#region helpers
+function parsePublicUrl(raw: string | undefined) {
+  if (!raw) return undefined;
+  const url = URL.parse(raw);
+  // the URL is quoted into a shell command, and `URL` leaves ' alone
+  if (!url || !/^https?:$/.test(url.protocol) || url.search || url.hash || raw.includes("'")) {
+    throw new Error(`COOKBOOK_PUBLIC_URL is not a plain http(s) URL: "${raw}"`);
+  }
+  return url.href.replace(/\/+$/, '');
+}
+
 /**
  * `COOKBOOK_STATE_DIR` as given, else `~/.local/state/cookbook-mcp`,
  * else a temp folder when the home folder is not writable (`HOME=/`).
@@ -98,10 +116,13 @@ function loadCacheSettings(env: NodeJS.ProcessEnv): CacheSettings {
 
 function parseWindow(variable: string, raw: string, canBeOff: boolean) {
   if (canBeOff && raw.toLowerCase() === 'off') return undefined;
+  return parseDuration(variable, raw, canBeOff ? ', or "off"' : '');
+}
+
+function parseDuration(variable: string, raw: string, hint = '') {
   // `ms` reads "30s", "5m" and "1h"; a bare number is milliseconds
   const value = ms(raw as ms.StringValue);
   if (typeof value !== 'number' || !Number.isFinite(value) || value < 0) {
-    const hint = canBeOff ? ', or "off"' : '';
     throw new Error(`${variable} is not a duration: "${raw}" (use e.g. "30s", "5m", "1h"${hint})`);
   }
   return value;

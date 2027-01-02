@@ -8,8 +8,9 @@ import {
   toInstructions,
 } from '../../domain/recipes/edit.js';
 import { uploadImage } from '../../files/image-source.js';
+import { resolveSource } from '../../files/uploads.js';
 import { defineTool } from '../define.js';
-import { unknownTagsParam } from '../shared/inputs.js';
+import { imageSource, unknownTagsParam } from '../shared/inputs.js';
 import { fail, json, jsonWithText } from '../shared/output.js';
 import { settleTags, tagDecision } from '../shared/tags.js';
 import { canonicalize, toTitleCase } from '../shared/text.js';
@@ -53,10 +54,7 @@ export const createRecipe = defineTool({
       .max(500)
       .default('')
       .describe('Where the recipe came from, e.g. a URL or book'),
-    photo: z
-      .string()
-      .optional()
-      .describe('Absolute path or http(s) URL of an image to use as the recipe photo'),
+    photo: imageSource.optional(),
     tags: z.array(z.string()).default([]).describe('Tag names; new ones are made Title Case'),
     unknown_tags: unknownTagsParam,
     allow_duplicate: z
@@ -65,7 +63,7 @@ export const createRecipe = defineTool({
       .describe('Create it even if a recipe with this name exists'),
     apply: z.boolean().default(false).describe('false previews only; true saves the recipe'),
   },
-  run: async (input, { client }, mcp) => {
+  run: async (input, { client, uploads }, mcp) => {
     const [recipes, known] = await Promise.all([client.recipes.list(true), client.tags.list(true)]);
     const same = recipes.find((r) => r.name.toLowerCase() === input.name.toLowerCase());
     if (same && !input.allow_duplicate) {
@@ -131,7 +129,7 @@ export const createRecipe = defineTool({
     let photo = 'none';
     if (input.photo) {
       try {
-        draft.displayphoto = await uploadImage(client, input.photo);
+        draft.displayphoto = await uploadImage(client, await resolveSource(uploads, input.photo));
         photo = 'uploaded';
       } catch (err) {
         photo = `not added: ${err instanceof Error ? err.message : String(err)}`;
